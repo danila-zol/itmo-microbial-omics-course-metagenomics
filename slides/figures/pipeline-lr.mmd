@@ -1,0 +1,6 @@
+flowchart LR
+    A(["SILVA 138 NR99"]) --> B["38-species reference<br/>V1–V2 + V3–V4"]
+    B --> C["In silico reads<br/>1.24 M · 0.5% error"]
+    C --> D["NB per region<br/>soft posteriors θ"]
+    D --> E["Average / ensemble /<br/>guided refinement"]
+    E --> F["Score vs truth<br/>Bray–Curtis"]

@@ -1,0 +1,8 @@
+flowchart LR
+    R1["V1–V2 reads"] --> NB1["NB A"] --> P1["θ_A"]
+    R2["V3–V4 reads"] --> NB2["NB B"] --> P2["θ_B"]
+    P1 --> CMB["combine<br/>θ = (θ_A+θ_B)/2"]
+    P2 --> CMB
+    CMB --> RE["re-score every read<br/>with prior θ"]
+    RE --> FIN["final profile"]
+    RE -->|3×| CMB

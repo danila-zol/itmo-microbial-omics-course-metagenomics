@@ -1,0 +1,224 @@
+\documentclass[aspectratio=169,11pt]{beamer}
+
+% ------------------------------------------------------------------ fonts
+\usepackage{fontspec}
+\setsansfont{DejaVu Sans}
+\setmonofont{DejaVu Sans Mono}[Scale=0.82]
+
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\urlstyle{same}
+
+% allow long URLs to wrap at "/" and "-"
+\makeatletter
+\g@addto@macro\UrlBreaks{\do\/\do-}
+\makeatother
+
+% ----------------------------------------------------------------- theme
+\usetheme{Boadilla}
+\usecolortheme{seahorse}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{caption}[numbered]
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{}\hfill
+  \usebeamercolor[fg]{page number in head/foot}%
+  \usebeamerfont{page number in head/foot}%
+  \insertpagenumber\kern1.2em\vskip2pt}
+\hypersetup{hidelinks}
+
+\definecolor{ink}{HTML}{1B2A33}
+\definecolor{accent}{HTML}{1F6F8B}
+\definecolor{warn}{HTML}{B03A2E}
+
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{structure}{fg=accent}
+\setbeamercolor{frametitle}{bg=accent!10,fg=accent!80!black}
+\setbeamercolor{title}{fg=accent!80!black}
+\setbeamercolor{itemize item}{fg=accent}
+\setbeamercolor{itemize subitem}{fg=accent}
+\setbeamercolor{alerted text}{fg=warn}
+\setbeamercolor{caption name}{fg=accent}
+
+\setbeamerfont{frametitle}{series=\bfseries,size=\large}
+\setbeamerfont{title}{series=\bfseries,size=\LARGE}
+\setbeamerfont{subtitle}{size=\normalsize}
+
+\newcommand{\hl}[1]{\textcolor{accent}{\textbf{#1}}}
+\newcommand{\bad}[1]{\textcolor{warn}{\textbf{#1}}}
+
+\title{Guided partitioning for metabarcoding}
+\subtitle{An ensemble of region-specific Naive Bayes classifiers for V1–V2 and V3–V4}
+\author{}
+\institute{}
+\date{}
+
+\begin{document}
+
+% ============================================================= TITLE
+\begin{frame}[plain]
+  \titlepage
+  \vfill
+  \begin{center}
+    {\scriptsize Course project · Microbial Omics}\\[0.5em]
+    {\scriptsize \url{https://github.com/danila-zol/itmo-microbial-omics-course-metagenetics-part3}}
+  \end{center}
+\end{frame}
+
+% ============================================================= SLIDE 1
+\begin{frame}{1 · The problem: two regions, two conflicting profiles}
+
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.52\textwidth}
+\footnotesize
+\begin{itemize}
+  \item \textbf{Metabarcoding} sequences a marker gene (16S rRNA) to profile a
+        microbial community.
+  \item Studies now sequence \textbf{several regions in parallel} — V1–V2
+        (27F/338R) and V3–V4 (341F/806R).
+  \item \bad{Annotating regions separately} leaves conflicting profiles, with
+        no principled way to reconcile them.
+\end{itemize}
+\end{column}
+\begin{column}{0.46\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/problem.pdf}
+\end{column}
+\end{columns}
+
+\vspace{0.5em}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.44\textwidth}
+\footnotesize
+\textbf{Why they disagree:} different resolution.\\[0.3em]
+\begin{tabular}{lcc}
+\toprule
+pair & V1–V2 & V3–V4 \\
+\midrule
+\emph{Listeria} & distinct & \bad{identical} \\
+\emph{Vibrio}    & \bad{identical} & distinct \\
+\bottomrule
+\end{tabular}
+\end{column}
+\begin{column}{0.52\textwidth}
+\footnotesize
+\textbf{General idea}
+\begin{enumerate}
+  \item one classifier per region, keep the \textbf{full posterior};
+  \item \textbf{combine} the two distributions;
+  \item \textbf{guide} each region with the combined profile, so an ambiguous
+        pair inherits the other region's split.
+\end{enumerate}
+{\scriptsize Same spirit as SMURF / q2-sidle.}
+\end{column}
+\end{columns}
+
+\end{frame}
+
+% ============================================================= SLIDE 2
+\begin{frame}{2 · Methods: per-region Naive Bayes + guided refinement}
+
+\centering
+{\footnotesize\bfseries Pipeline}\\[0.15em]
+\includegraphics[width=0.97\textwidth]{figures/pipeline-lr.pdf}
+
+\vspace{0.8em}
+{\footnotesize\bfseries Guided refinement (proposed)}\\[0.15em]
+\includegraphics[width=0.82\textwidth]{figures/guided-lr.pdf}
+
+\vspace{0.8em}
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.54\textwidth}
+\scriptsize
+\textbf{Setup.} 38 species from SILVA 138 NR99 · NB on 8-mers, α = 1 ·
+10 communities × 3 depths × 10 seeds = 1.24 M reads, 0.5 % error ·
+fair budget: N reads per region vs.\ N/2 + N/2 for the combined arms.
+\end{column}
+\begin{column}{0.43\textwidth}
+\scriptsize
+\textbf{Intuition.} A region that cannot separate a pair has a flat likelihood,
+so the combined prior dominates and it inherits the other region's split; for
+informative pairs the likelihood dominates.
+\end{column}
+\end{columns}
+
+\vspace{0.35em}
+{\scriptsize \textbf{Code:} \url{https://github.com/danila-zol/itmo-microbial-omics-course-metagenetics-part3}}
+
+\end{frame}
+
+% ============================================================= SLIDE 3
+\begin{frame}{3 · Results: the guided ensemble is the most accurate profile}
+
+\only<1>{%
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.45\textwidth}
+\raggedright\footnotesize
+Median species-level \textbf{Bray–Curtis distance to truth} (lower is better):
+
+\vspace{0.4em}
+{\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{rrrrr}
+\toprule
+depth & V1–V2 & V3–V4 & avg. & \textbf{guided} \\
+\midrule
+200    & 0.0659 & 0.0679 & 0.0659 & \textbf{0.0657} \\
+1\,000 & 0.0300 & 0.0337 & 0.0321 & \textbf{0.0299} \\
+5\,000 & 0.0133 & 0.0134 & 0.0134 & \textbf{0.0133} \\
+\bottomrule
+\end{tabular}}
+
+\vspace{0.6em}
+At depth 1\,000: \hl{−11\,\%} vs V3–V4 and \hl{−7\,\%} vs naive averaging.
+Averaging the separate annotations is \emph{worse} than the stronger region
+alone — the guided step removes the weaker region's false positives.
+\end{column}
+\begin{column}{0.52\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/complementary-slide.png}\\[0.2em]
+{\scriptsize
+\textbf{Figure 1.} Complementary resolution (depth 1\,000, seed 0). \emph{Left:}
+the \emph{Vibrio} pair is identical in V1–V2, so V1–V2 reports a flat 50/50
+split (0.125/0.125; truth 0.150/0.100), while V3–V4 and guided recover 60/40.
+\emph{Right:} the \emph{Listeria} pair is identical in V3–V4, so V3–V4 reports
+0.098/0.098 (truth 0.120/0.080), while V1–V2 and guided recover it. Neither
+region resolves both pairs; the guided ensemble does.}
+\end{column}
+\end{columns}
+}
+
+\only<2>{%
+\begin{columns}[T,onlytextwidth]
+\begin{column}{0.55\textwidth}
+\centering
+\includegraphics[width=\textwidth]{figures/paired-slide.png}\\[0.2em]
+{\scriptsize
+\textbf{Figure 2.} Paired difference (guided minus baseline) in species-level
+Bray–Curtis (negative = guided closer to truth), one point per
+community × depth × seed. Box = IQR, line = median.}
+\end{column}
+\begin{column}{0.43\textwidth}
+\raggedright\footnotesize
+\textbf{Takeaways}
+\begin{itemize}
+  \item Best at \textbf{every depth}; at least as good as the best
+        single-region / naive-average profile in \hl{64\,\%} of benchmarks
+        (strictly better in 31\,\%).
+  \item Resolves taxa that \textbf{neither region can resolve alone}
+        (\emph{Listeria}, \emph{Vibrio}).
+  \item Far better than \textbf{hard} assignment: on the complementary
+        community, V1–V2 soft scores 0.045 vs 0.170 hard; V3–V4 0.045 vs 0.104.
+  \item Beats \textbf{naive combination} of the two annotations.
+\end{itemize}
+
+\vspace{0.2em}
+{\scriptsize
+\textbf{Limitation.} One reference sequence per species, substitution-only
+error model, closed reference containing every simulated taxon.}
+\end{column}
+\end{columns}
+}
+
+\end{frame}
+
+\end{document}

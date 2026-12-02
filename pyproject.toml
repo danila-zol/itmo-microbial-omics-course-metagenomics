@@ -1,0 +1,18 @@
+[project]
+name = "guided-partitioning-metabarcoding"
+version = "0.1.0"
+description = "Ensemble of region-specific Naive Bayes classifiers for combining 16S regions (V1-V2 and V3-V4)"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+dependencies = [
+    "numpy==2.4.4",
+    "pandas==2.3.3",
+    "scipy==1.17.1",
+    "matplotlib==3.10.8",
+    "biopython==1.88",
+    "tabulate==0.10.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "python-pptx==1.0.2"]
